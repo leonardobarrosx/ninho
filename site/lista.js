@@ -302,6 +302,13 @@
     document.body.dataset.palette = /^(pessego|menta|ceu|lavanda|areia|rosa|oliva|mar)$/.test(palette) ? palette : 'pessego';
     document.title = data.title + ' · Lista de presentes';
     $('titulo').textContent = data.title;
+    // The family's photo, from the Storage address the API builds; only HTTPS, like every image on the page.
+    if (/^https:\/\//.test(data.cover_url || '')) {
+      var cover = $('capa');
+      cover.onerror = function () { cover.hidden = true; };
+      cover.src = data.cover_url;
+      cover.hidden = false;
+    }
     // Baby names the title does not already say, such as twins when the title names the parents.
     var missing = (data.babies || []).filter(function (n) { return data.title.indexOf(n) < 0; });
     if (missing.length) {

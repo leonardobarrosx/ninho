@@ -17,6 +17,13 @@ await db.exec(`
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant all on functions to anon,authenticated;
  alter default privileges in schema public grant all on sequences to anon,authenticated;
+ -- The part of Supabase Storage the migrations use.
+ create schema storage;
+ create table storage.buckets(id text primary key,name text not null,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text references storage.buckets,name text not null,owner uuid default auth.uid(),created_at timestamptz not null default now(),unique(bucket_id,name));
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to authenticated,anon;
+ grant select,insert,delete on storage.objects to authenticated;
 `);
 const migrations=new URL('../migrations/',import.meta.url);
 for(const file of (await fs.readdir(migrations)).filter(f=>f.endsWith('.sql')).sort()) await db.exec(await fs.readFile(new URL(file,migrations),'utf8'));
@@ -276,6 +283,38 @@ await q("insert into public.gift_lists(household_id,slug,title,palette,event_dat
 await db.exec('reset role');
 const bigPage=(await q("select public.gift_page('familia-grande') as p"))[0].p;
 assert.equal(bigPage.palette,'rosa');assert.equal(bigPage.event_date,'2027-03-14');
+// The photo at the top of the page: only members of a family with Plus write in that family's folder, with a
+// random name, and the list points only to its own folder.
+assert.equal((await q("select public from storage.buckets where id='gift-covers'"))[0].public,true);
+const coverName=`${fam}/d0d0d0d0-0000-4000-8000-000000000001.jpg`;
+await user(big[1]);
+await q("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[coverName]);
+await denied("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[`${fam}/capa.jpg`]);
+await denied("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[`${fam}/d0d0d0d0-0000-4000-8000-000000000002.gif`]);
+await denied("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[`${h}/d0d0d0d0-0000-4000-8000-000000000003.jpg`]);
+await denied("update public.gift_lists set cover_path=$1 where household_id=$2",[`${h}/d0d0d0d0-0000-4000-8000-000000000001.jpg`,fam]);
+await q("update public.gift_lists set cover_path=$1 where household_id=$2",[coverName,fam]);
+await user(big[8]);
+assert.deepEqual(await q("select name from storage.objects"),[]);
+await denied("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[`${fam}/d0d0d0d0-0000-4000-8000-000000000004.jpg`]);
+const free=(await q("select public.create_household('Sem Plus') as id"))[0].id;
+await denied("insert into storage.objects(bucket_id,name) values('gift-covers',$1)",[`${free}/d0d0d0d0-0000-4000-8000-000000000005.jpg`]);
+await q("insert into public.gift_lists(household_id,slug,title) values($1,'sem-plus','Lista')",[free]);
+await denied("update public.gift_lists set cover_path=$1 where household_id=$2",[`${free}/d0d0d0d0-0000-4000-8000-000000000005.jpg`,free],/Plus required/);
+await db.exec('reset role');
+assert.equal((await q("select public.gift_page('familia-grande') as p"))[0].p.cover,coverName);
+await user(big[1]);
+assert.equal((await q("delete from storage.objects where name=$1 returning name",[coverName])).length,1);
+await q("update public.gift_lists set cover_path='' where household_id=$1",[fam]);
+await db.exec('reset role');
+// A photo nothing points to is removed by the API after a day; the API alone reads that list.
+await q("insert into storage.objects(bucket_id,name,created_at) values('gift-covers',$1,now()-interval '2 days'),('gift-covers',$2,now()-interval '2 days'),('gift-covers',$3,now())",
+ [`${fam}/d0d0d0d0-0000-4000-8000-00000000000a.jpg`,`${fam}/d0d0d0d0-0000-4000-8000-00000000000b.jpg`,`${fam}/d0d0d0d0-0000-4000-8000-00000000000c.jpg`]);
+await q("update public.gift_lists set cover_path=$1 where household_id=$2",[`${fam}/d0d0d0d0-0000-4000-8000-00000000000b.jpg`,fam]);
+assert.deepEqual((await q('select public.orphan_gift_covers() as n')).map(r=>r.n),[`${fam}/d0d0d0d0-0000-4000-8000-00000000000a.jpg`]);
+await user(big[1]);
+await denied('select public.orphan_gift_covers()',[],/permission denied/);
+await db.exec('reset role');
 // Plus bought with Google Play: only the API records purchases, a purchase grants Plus once, a refund of that
 // purchase takes it back, a purchase never moves to another account, and a deleted account keeps the record.
 const buyer='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', other2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
@@ -304,4 +343,4 @@ assert.equal((await q('select state,order_id from public.plus_purchases where pu
 await q('delete from auth.users where id=$1',[buyer]);
 assert.equal((await q('select count(*)::int as n from public.plus_purchases where user_id is null'))[0].n,2);
 await db.close();
-console.log('PASS: schema, tenant isolation, composite foreign keys, protected fields and columns, invitation lifecycle and limits, recurring settlement boundaries, atomic purchases, health-cost deduplication, layette options and price history, gift list with Plus and Pix, Plus purchases on Google Play, Plus limits, unlinking on delete, Supabase default privileges, family members, account deletion.');
+console.log('PASS: schema, tenant isolation, composite foreign keys, protected fields and columns, invitation lifecycle and limits, recurring settlement boundaries, atomic purchases, health-cost deduplication, layette options and price history, gift list with Plus and Pix, Plus purchases on Google Play, Plus limits, gift list photos, unlinking on delete, Supabase default privileges, family members, account deletion.');

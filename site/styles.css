@@ -225,6 +225,17 @@ svg { flex: none; }
 .steps h3 { font-size: 22px; margin-bottom: 8px; }
 .steps p { color: var(--muted); }
 
+/* Plus */
+.plus { padding: 104px 0 0; }
+.plus-card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--radius) + 8px); padding: 56px; box-shadow: var(--shadow);
+}
+.plus-head h2 { font-size: clamp(28px, 3vw, 40px); line-height: 1.12; }
+.plus-price { margin-top: 22px; font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--brand-text); }
+.plus-price small { font-size: 18px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.plus-list { margin-top: 0; gap: 16px; }
+
 /* Platforms */
 .platforms { padding: 112px 0 96px; }
 .platform-stage { position: relative; padding-right: 120px; margin-bottom: 56px; }
@@ -309,6 +320,7 @@ details a { color: var(--brand-text); font-weight: 700; }
 
 /* Tablet */
 @media (max-width: 1080px) {
+  .plus-card { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px; }
   .nav { display: none; }
   .top-actions { margin-left: auto; }
   .hero-grid { grid-template-columns: 1fr; gap: 48px; }
@@ -322,6 +334,9 @@ details a { color: var(--brand-text); font-weight: 700; }
 
 /* Phone */
 @media (max-width: 640px) {
+  .plus { padding-top: 72px; }
+  .plus-card { padding: 28px 22px; }
+  .plus-price { font-size: 42px; }
   body { font-size: 16px; }
   .top-row { height: 64px; gap: 12px; }
   .brand .mark { width: 34px; height: 34px; }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -69,7 +70,7 @@ func (s *Server) giftList(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(200)
-		_, _ = w.Write(body)
+		_, _ = w.Write(s.withCoverURL(body))
 	case http.MethodPost:
 		// A few contributions a minute per address is plenty for a person, and keeps a script from flooding
 		// the family with fake gifts.
@@ -169,4 +170,65 @@ func clientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// coverPath is the name the database allows for the photo at the top of a list: <family>/<random>.<jpg|png|webp>.
+var coverPath = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$`)
+
+// withCoverURL adds to a list page the public address of its photo in Storage, which only the API knows how to
+// build, since the page does not know the Supabase project.
+func (s *Server) withCoverURL(body []byte) []byte {
+	var page map[string]json.RawMessage
+	if json.Unmarshal(body, &page) != nil {
+		return body
+	}
+	var path string
+	if json.Unmarshal(page["cover"], &path) != nil || !coverPath.MatchString(path) {
+		return body
+	}
+	u, _ := json.Marshal(strings.TrimRight(s.cfg.SupabaseURL, "/") + "/storage/v1/object/public/gift-covers/" + path)
+	page["cover_url"] = u
+	out, err := json.Marshal(page)
+	if err != nil {
+		return body
+	}
+	return out
+}
+
+// dropOrphanCovers removes from Storage the gift list photos the database says no list points to anymore.
+func (s *Server) dropOrphanCovers(ctx context.Context) (int, error) {
+	status, body, err := s.adminRPC(ctx, "orphan_gift_covers", map[string]any{})
+	if err != nil || status != 200 {
+		return 0, errors.New("orphan photos unavailable")
+	}
+	var names []string
+	if err := json.Unmarshal(body, &names); err != nil {
+		return 0, err
+	}
+	valid := names[:0]
+	for _, n := range names {
+		if coverPath.MatchString(n) {
+			valid = append(valid, n)
+		}
+	}
+	if len(valid) == 0 {
+		return 0, nil
+	}
+	b, _ := json.Marshal(map[string]any{"prefixes": valid})
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, s.cfg.SupabaseURL+"/storage/v1/object/gift-covers", bytes.NewReader(b))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("apikey", s.cfg.SecretKey)
+	req.Header.Set("Authorization", "Bearer "+s.cfg.SecretKey)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := s.client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return 0, errors.New("storage refused the removal")
+	}
+	return len(valid), nil
 }

@@ -172,10 +172,24 @@ func TestRefreshPrices(t *testing.T) {
 	defer store.Close()
 	var mu sync.Mutex
 	patches := map[string]map[string]any{}
+	var removed []string
 	done := make(chan struct{}, 2)
 	db := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("apikey") != "secret-key" || r.Header.Get("Authorization") != "Bearer secret-key" {
 			t.Error("the daily check must use the secret key")
+		}
+		switch {
+		case r.URL.Path == "/rest/v1/rpc/orphan_gift_covers":
+			_, _ = w.Write([]byte(`["` + uid + `/` + uid + `.jpg","../fora.jpg"]`))
+			return
+		case r.Method == http.MethodDelete && r.URL.Path == "/storage/v1/object/gift-covers":
+			var body map[string][]string
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			mu.Lock()
+			removed = body["prefixes"]
+			mu.Unlock()
+			_, _ = w.Write([]byte(`[]`))
+			return
 		}
 		switch r.Method {
 		case http.MethodGet:
@@ -225,6 +239,10 @@ func TestRefreshPrices(t *testing.T) {
 	blocked := patches["eq.a8d1a2c4-1b2f-4c3d-9e8f-0123456789ab"]
 	if _, has := blocked["price_cents"]; has || blocked["check_failed"] != true {
 		t.Fatalf("a page that fails keeps its last price: %v", blocked)
+	}
+	// Photos no gift list points to go first, and only names the database could have written.
+	if len(removed) != 1 || removed[0] != uid+"/"+uid+".jpg" {
+		t.Fatalf("orphan photos removed: %v", removed)
 	}
 	_ = io.Discard
 }

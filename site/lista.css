@@ -54,7 +54,9 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .eyebrow svg { width: 16px; height: 16px; fill: var(--accent); }
 h1 { font-size: clamp(32px, 6.4vw, 60px); font-weight: 800; line-height: 1.06; text-wrap: balance; }
-.countdown[hidden] { display: none; }
+.cover[hidden], .countdown[hidden] { display: none; }
+.cover { display: block; width: 176px; height: 176px; margin: 0 auto 18px; border-radius: 50%; object-fit: cover; border: 6px solid var(--surface); box-shadow: 0 14px 36px -12px rgb(58 50 72 / 35%), 0 0 0 1px var(--line); background: var(--bg-2); }
+@media (max-width: 480px) { .cover { width: 136px; height: 136px; } }
 .countdown { display: inline-block; margin: 16px 0 0; padding: 6px 14px; border-radius: 999px; background: var(--tint); color: var(--accent-text); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .babies { margin: 14px 0 0; font-size: 18px; font-weight: 700; color: var(--accent-text); }
 .message { max-width: 620px; margin: 18px auto 0; font-size: 17px; color: var(--muted); text-wrap: pretty; }

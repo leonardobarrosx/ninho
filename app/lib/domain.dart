@@ -242,3 +242,20 @@ List<Json> inOrder(List<Json> goals) {
 
 /// How many options a layette item takes: 5, or 10 when the family has Plus.
 int maxOptions(bool plus) => plus ? 10 : 5;
+
+/// The largest photo for the top of a gift list, as the Storage bucket allows.
+const maxCoverBytes = 3 * 1024 * 1024;
+
+/// The file extension of a JPEG, PNG or WebP image, read from its first
+/// bytes. Null for anything else.
+String? imageKind(List<int> b) {
+  bool at(int i, List<int> sig) =>
+      b.length >= i + sig.length &&
+      Iterable<int>.generate(sig.length).every((k) => b[i + k] == sig[k]);
+  if (at(0, [0xff, 0xd8, 0xff])) return 'jpg';
+  if (at(0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'png';
+  if (at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50])) {
+    return 'webp';
+  }
+  return null;
+}

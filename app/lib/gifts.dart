@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'billing.dart';
 import 'data.dart';
 import 'domain.dart';
@@ -331,7 +332,7 @@ class _GiftListPageState extends State<GiftListPage> {
         ),
         const SizedBox(height: 10),
         for (final line in const [
-          'Lista de presentes com Pix: um link com o nome de vocês, quatro modelos, oito cores e contagem até o chá',
+          'Lista de presentes com Pix: um link com o nome de vocês, foto no topo, quatro modelos, oito cores e contagem até o chá',
           'Quem visita escolhe o item inteiro ou uma parte e paga por Pix, direto para vocês, sem taxa',
           'Sem anúncios ao abrir o app, para toda a família',
           'Família de até 8 pessoas, para avós e babá',
@@ -636,11 +637,106 @@ class _GiftListPageState extends State<GiftListPage> {
     );
   }
 
+  /// Picks a photo from the gallery for the top of the page. The picker
+  /// shrinks it, so it loads fast for the guests.
+  Future<void> pickCover(Json l) async {
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 82,
+    );
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    final ext = imageKind(bytes);
+    if (!mounted) return;
+    await perform(() async {
+      if (ext == null) throw Exception('Use uma foto JPG, PNG ou WebP.');
+      if (bytes.length > maxCoverBytes) {
+        throw Exception('Essa foto é grande demais. Escolha uma de até 3 MB.');
+      }
+      await s.setCover(l, (bytes: bytes, ext: ext));
+      return null;
+    }, done: 'Foto no topo da página.');
+  }
+
+  Widget coverPicker(Json l) {
+    final path = '${l['cover_path'] ?? ''}';
+    final memory = s.demoCovers[path];
+    final url = s.coverUrl(l);
+    final empty = Icon(Icons.add_a_photo_outlined, color: p.brandText);
+    return Row(
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: p.brandTint,
+            shape: BoxShape.circle,
+            border: Border.all(color: p.border),
+          ),
+          child: memory != null
+              ? Image.memory(memory, fit: BoxFit.cover)
+              : url != null
+              ? Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => empty,
+                )
+              : empty,
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Foto do topo',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                s.plus
+                    ? 'Uma foto de vocês ou do ultrassom, em círculo acima do título.'
+                    : 'Com o Ninho Plus, uma foto aparece acima do título.',
+                style: TextStyle(color: p.muted),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: saving || !s.plus ? null : () => pickCover(l),
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(path.isEmpty ? 'Escolher foto' : 'Trocar foto'),
+                  ),
+                  if (path.isNotEmpty)
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () => perform(
+                              () => s.setCover(l, null),
+                              done: 'Foto tirada da página.',
+                            ),
+                      child: const Text('Tirar foto'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget look(Json l) => Panel(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionTitle('Visual da\u00a0página'),
+        coverPicker(l),
+        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, b) {
             final cols = b.maxWidth > 600 ? 4 : 2;

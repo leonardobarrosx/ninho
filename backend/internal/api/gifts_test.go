@@ -20,7 +20,11 @@ func TestGiftList(t *testing.T) {
 		switch r.URL.Path {
 		case "/rest/v1/rpc/gift_page":
 			if args["p_slug"] == "ana-e-pedro" {
-				_, _ = w.Write([]byte(`{"title":"Enxoval do Bento","items":[]}`))
+				_, _ = w.Write([]byte(`{"title":"Enxoval do Bento","items":[],"cover":"` + uid + `/` + uid + `.jpg"}`))
+				return
+			}
+			if args["p_slug"] == "sem-foto" {
+				_, _ = w.Write([]byte(`{"title":"Sem foto","items":[],"cover":"../x.jpg"}`))
 				return
 			}
 			_, _ = w.Write([]byte(`null`))
@@ -53,6 +57,12 @@ func TestGiftList(t *testing.T) {
 	}
 	if w := call("GET", "/v1/public/lists/Ana-E-Pedro", "", "1.1.1.1"); w.Code != 200 || !strings.Contains(w.Body.String(), "Enxoval do Bento") {
 		t.Fatalf("page: %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/v1/public/lists/ana-e-pedro", "", "1.1.1.1"); !strings.Contains(w.Body.String(), `"cover_url":"`+db.URL+`/storage/v1/object/public/gift-covers/`+uid+`/`+uid+`.jpg"`) {
+		t.Fatalf("the page gets the photo's public address: %s", w.Body)
+	}
+	if w := call("GET", "/v1/public/lists/sem-foto", "", "1.1.1.1"); w.Code != 200 || strings.Contains(w.Body.String(), "cover_url") {
+		t.Fatalf("a malformed photo name gets no address: %d %s", w.Code, w.Body)
 	}
 	for _, path := range []string{"/v1/public/lists/outra", "/v1/public/lists/a", "/v1/public/lists/ana--pedro", "/v1/public/lists/ana/x"} {
 		if w := call("GET", path, "", "1.1.1.1"); w.Code != 404 {

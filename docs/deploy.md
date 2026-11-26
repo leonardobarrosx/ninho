@@ -37,6 +37,8 @@ Aplique as migrações antes de publicar uma versão nova do app: o app lê as t
 
   A página pública fica em `/lista/<endereço>` e chama a API; `/lista/exemplo` mostra uma lista de exemplo, sem API.
 - `202611210001_plus_purchase.sql`: compra do Plus pela Google Play. Guarda cada compra e libera ou retira o Plus da conta. Veja "Google Play Billing" abaixo.
+- `202611210002_plus_benefits.sql`: limites do Plus (família de 8 e 10 opções por item, contra 4 e 5 sem ele), data do chá de bebê e as cores rosa, oliva e mar na lista de presentes.
+- `202611210003_gift_cover.sql`: foto no topo da lista de presentes. Cria o bucket público `gift-covers` no Storage (até 3 MB, JPG, PNG ou WebP) e as regras que só deixam membros de uma família com Plus gravar na pasta da própria família. Rode no SQL Editor como as outras; o Storage precisa estar ativo no projeto, o que é o padrão.
 
 ## Render
 

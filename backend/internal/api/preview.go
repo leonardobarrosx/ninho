@@ -476,6 +476,12 @@ func (s *Server) refreshPrices(w http.ResponseWriter, r *http.Request) {
 				slog.Info("voided purchases checked", "voided", n)
 			}
 		}
+		// Gift list photos nothing points to anymore, such as those of deleted accounts.
+		if n, err := s.dropOrphanCovers(ctx); err != nil {
+			slog.Error("gift list photo cleanup failed", "error", err)
+		} else if n > 0 {
+			slog.Info("gift list photos removed", "count", n)
+		}
 		checked, changed, failed, err := s.checkAllPrices(ctx)
 		if err != nil {
 			slog.Error("price check failed", "error", err)

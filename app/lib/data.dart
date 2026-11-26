@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -283,6 +284,70 @@ class Store extends ChangeNotifier {
     }
     final result = await request('POST', 'preview', {'url': url});
     return Map<String, dynamic>.from(result as Map);
+  }
+
+  /// Photos at the top of gift lists, kept in memory in the demo.
+  final demoCovers = <String, Uint8List>{};
+
+  /// Puts [photo] at the top of the gift list, or takes the photo off when
+  /// it is null. The photo goes to Storage under the family's folder with a
+  /// random name; the old one is removed once the list points to the new one.
+  Future<void> setCover(
+    Json list,
+    ({Uint8List bytes, String ext})? photo,
+  ) async {
+    final old = '${list['cover_path'] ?? ''}';
+    final path = photo == null
+        ? ''
+        : '${list['household_id']}/${randomId()}.${photo.ext}';
+    final bucket = demo
+        ? null
+        : Supabase.instance.client.storage.from(coverBucket);
+    if (photo != null) {
+      if (demo) {
+        demoCovers[path] = photo.bytes;
+      } else {
+        await bucket!.uploadBinary(
+          path,
+          photo.bytes,
+          fileOptions: FileOptions(
+            contentType: photo.ext == 'jpg'
+                ? 'image/jpeg'
+                : 'image/${photo.ext}',
+            cacheControl: '31536000',
+          ),
+        );
+      }
+    }
+    try {
+      await save('gift_lists', {'cover_path': path}, id: list['id'] as String);
+    } catch (_) {
+      if (path.isNotEmpty) await _dropCover(path);
+      rethrow;
+    }
+    if (old.isNotEmpty) await _dropCover(old);
+  }
+
+  Future<void> _dropCover(String path) async {
+    if (demo) {
+      demoCovers.remove(path);
+      return;
+    }
+    try {
+      await Supabase.instance.client.storage.from(coverBucket).remove([path]);
+    } catch (_) {
+      // A file left behind only takes space; the list no longer shows it.
+    }
+  }
+
+  /// Where the photo at the top of a gift list is shown from. Null without a
+  /// photo, and in the demo, which shows [demoCovers] instead.
+  String? coverUrl(Json list) {
+    final path = '${list['cover_path'] ?? ''}';
+    if (path.isEmpty || demo) return null;
+    return Supabase.instance.client.storage
+        .from(coverBucket)
+        .getPublicUrl(path);
   }
 
   /// Keeps on the device whether this family has Plus, so the next launch
@@ -857,4 +922,18 @@ String _errorText(String body) {
     // Proxies and the host may answer with HTML, for example while waking up.
   }
   return 'Não foi possível concluir. Tente novamente.';
+}
+
+/// The public Storage bucket of the photos at the top of gift lists.
+const coverBucket = 'gift-covers';
+
+/// A random version 4 UUID, as the database expects in file names.
+String randomId() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+      '${h.substring(16, 20)}-${h.substring(20)}';
 }
