@@ -70,7 +70,15 @@
       </div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow" data-in>Finanças da família · chegada do bebê</p>
+          <div class="hero-brand" data-in>
+            <span class="hero-mark" aria-hidden="true">
+              <svg viewBox="0 0 256 256"><use href="#ninho-mark"/></svg>
+            </span>
+            <span class="hero-lockup">
+              <svg class="hero-word" viewBox="0 0 370 132" role="img" aria-label="Ninho"><use href="#ninho-word"/></svg>
+              <span class="eyebrow">Finanças da família · chegada do bebê</span>
+            </span>
+          </div>
           <h1 data-in>As contas da casa e a chegada do bebê, no mesmo&nbsp;ninho.</h1>
           <p class="lead" data-in>Orçamento, enxoval, saúde e crescimento do bebê num lugar só. Quem cuida junto vê as mesmas contas, os mesmos compromissos e o mesmo saldo.</p>
           <div class="cta-row" data-in>
@@ -97,14 +105,32 @@
             <img class="light-only" src="/assets/screens/phone-visao-geral.webp" width="390" height="844" alt="Visão geral do Ninho no celular, com as cinco abas embaixo">
             <img class="dark-only" src="/assets/screens/phone-escuro.webp" width="390" height="844" alt="Visão geral do Ninho no celular, no tema escuro">
           </figure>
-          <div class="chip chip-a" aria-hidden="true">
-            <span class="dot dot-mint"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg></span>
-            <span><b>Aluguel</b><small>Pago · R$ 1.847,36</small></span>
-          </div>
-          <div class="chip chip-b" aria-hidden="true">
-            <span class="dot dot-indigo"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z"/></svg></span>
-            <span><b>Consulta de pré-natal</b><small>Em 9 dias</small></span>
-          </div>
+          <ul class="balloons" aria-label="O que o Ninho resolve">
+            <li class="chip chip-a" style="--i: 0">
+              <span class="dot dot-mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.2 4.2L19 7"/></svg></span>
+              <span><b>Contas em dia</b><small>Aluguel pago · R$ 1.847,36</small></span>
+            </li>
+            <li class="chip chip-b" style="--i: 1">
+              <span class="dot dot-indigo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7.5 2.5c0 5.6-7.5 10-7.5 10Z"/></svg></span>
+              <span><b>Pré-natal lembrado</b><small>Consulta em 9 dias</small></span>
+            </li>
+            <li class="chip chip-c" style="--i: 2">
+              <span class="dot dot-sunny" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l5-5 4 4 7-7M15 8h5v5"/></svg></span>
+              <span><b>Preço conferido todo dia</b><small>O berço baixou R$ 120</small></span>
+            </li>
+            <li class="chip chip-d" style="--i: 3">
+              <span class="dot dot-brand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7Zm0 0h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z"/></svg></span>
+              <span><b>Presente com Pix</b><small>Direto para vocês, sem taxa</small></span>
+            </li>
+            <li class="chip chip-e" style="--i: 4">
+              <span class="dot dot-sky" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.1a3.5 3.5 0 0 1 0 6.8"/></svg></span>
+              <span><b>Todos veem na hora</b><small>Cada um com a sua conta</small></span>
+            </li>
+            <li class="chip chip-f" style="--i: 5">
+              <span class="dot dot-mint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z"/></svg></span>
+              <span><b>Só a família vê</b><small>Sem venda de dados</small></span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
